@@ -33,3 +33,45 @@ class ScenesCNN(nn.Module):
 
 def count_params(m):
     return sum(p.numel() for p in m.parameters() if p.requires_grad)
+
+import torchvision.models as tvm
+
+class TransferNet(nn.Module):
+    """Pretrained backbone with a new 6-class head. freeze=True trains only the head."""
+    def __init__(self, arch="mobilenet_v3_small", freeze=True, num_classes=6):
+        super().__init__()
+        if arch == "mobilenet_v3_small":
+            m = tvm.mobilenet_v3_small(weights=tvm.MobileNet_V3_Small_Weights.DEFAULT)
+            m.classifier[3] = nn.Linear(m.classifier[3].in_features, num_classes)
+            self.head = m.classifier[3]
+        elif arch == "resnet18":
+            m = tvm.resnet18(weights=tvm.ResNet18_Weights.DEFAULT)
+            m.fc = nn.Linear(m.fc.in_features, num_classes)
+            self.head = m.fc
+        else:
+            raise ValueError(arch)
+        self.net, self.freeze = m, freeze
+        if freeze:
+            for p in m.parameters(): p.requires_grad = False
+            for p in self.head.parameters(): p.requires_grad = True
+
+    def forward(self, x):
+        return self.net(x)
+
+    def train(self, mode=True):
+        super().train(mode)
+        if self.freeze and mode:
+            self.net.eval()  # keeps frozen BatchNorm statistics fixed
+        return self
+
+    def param_groups(self, lr_head=2e-3, lr_backbone=3e-4):
+        hid = {id(p) for p in self.head.parameters()}
+        groups = [{"params": list(self.head.parameters()), "lr": lr_head}]
+        if not self.freeze:
+            groups.append({"params": [p for p in self.parameters() if id(p) not in hid],
+                           "lr": lr_backbone})
+        return groups
+
+def CustomNet(act="hardswish", **kw):
+    """Custom model: Swish/HardSwish plus ResidualConv + SE blocks."""
+    return ScenesCNN(act=act, res_se=True, **kw)
