@@ -1,0 +1,19 @@
+Top confusions (count, true -> predicted):
+   45  glacier -> mountain
+   36  mountain -> glacier
+   29  buildings -> street
+   17  street -> buildings
+   13  glacier -> sea
+
+              precision    recall  f1-score   support
+
+   buildings      0.953     0.929     0.941       437
+      forest      0.985     0.996     0.991       474
+     glacier      0.921     0.882     0.901       553
+    mountain      0.908     0.907     0.908       525
+         sea      0.951     0.984     0.967       510
+      street      0.940     0.962     0.951       501
+
+    accuracy                          0.942      3000
+   macro avg      0.943     0.943     0.943      3000
+weighted avg      0.942     0.942     0.942      3000
