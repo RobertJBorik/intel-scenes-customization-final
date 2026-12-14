@@ -1,9 +1,9 @@
 venv/
 .venv/
-data/
-logs/
-runs/
-checkpoints/
+/data/
+/logs/
+/runs/
+/checkpoints/
 *.pt
 *.pth
 __pycache__/
